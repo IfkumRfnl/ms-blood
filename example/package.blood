@@ -1,0 +1,6 @@
+Package {
+    name: "ms-example"
+    entry: "ms_example.main"
+    deps: [Dep { name: "ms" }]
+    caps: [.Stdio]
+}

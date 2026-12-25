@@ -1,0 +1,6 @@
+# build output
+/ms-example
+/ms_example.main
+*.o
+target/
+.blood/

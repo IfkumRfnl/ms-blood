@@ -1,0 +1,5 @@
+Package {
+    name: "ms"
+    version: "0.1.0"
+    caps: []
+}
