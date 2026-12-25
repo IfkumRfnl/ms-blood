@@ -1,0 +1,109 @@
+/// Ported from vercel/ms `src/parse.test.ts`, with the extra cases of `parse-strict.test.ts`
+/// and `index.test.ts`.
+namespace ms
+
+test "parse: preserves ms" {
+    assert ms.parse("100")? == 100.0
+}
+
+test "parse: short units" {
+    assert ms.parse("1m")? == 60_000.0
+    assert ms.parse("1h")? == 3_600_000.0
+    assert ms.parse("2d")? == 172_800_000.0
+    assert ms.parse("3w")? == 1_814_400_000.0
+    assert ms.parse("1s")? == 1000.0
+    assert ms.parse("100ms")? == 100.0
+    assert ms.parse("1mo")? == 2_629_800_000.0
+    assert ms.parse("1y")? == 31_557_600_000.0
+}
+
+test "parse: decimals and multiple spaces" {
+    assert ms.parse("1.5h")? == 5_400_000.0
+    assert ms.parse("1   s")? == 1000.0
+}
+
+test "parse: rejects invalid strings" {
+    assert try { ms.parse("☃")? } is .Err(.NoMatch)
+    assert try { ms.parse("10-.5")? } is .Err(.NoMatch)
+    assert try { ms.parse("foo")? } is .Err(.NoMatch)
+    assert try { ms.parse("ms")? } is .Err(.NoMatch)
+}
+
+test "parse: is case-insensitive" {
+    assert ms.parse("1.5H")? == 5_400_000.0
+    assert ms.parse("53 YeArS")? == 1_672_552_800_000.0
+    assert ms.parse("53 WeEkS")? == 32_054_400_000.0
+    assert ms.parse("53 DaYS")? == 4_579_200_000.0
+    assert ms.parse("53 HoUrs")? == 190_800_000.0
+    assert ms.parse("53 MiLliSeCondS")? == 53.0
+}
+
+test "parse: numbers starting with a point" {
+    assert ms.parse(".5ms")? == 0.5
+}
+
+test "parse: negative numbers" {
+    assert ms.parse("-100ms")? == -100.0
+    assert ms.parse("-1.5h")? == -5_400_000.0
+    assert ms.parse("-10.5h")? == -37_800_000.0
+    assert ms.parse("-.5h")? == -1_800_000.0
+}
+
+test "parse: long units" {
+    assert ms.parse("53 milliseconds")? == 53.0
+    assert ms.parse("17 msecs")? == 17.0
+    assert ms.parse("1 sec")? == 1000.0
+    assert ms.parse("1 min")? == 60_000.0
+    assert ms.parse("1 hr")? == 3_600_000.0
+    assert ms.parse("2 days")? == 172_800_000.0
+    assert ms.parse("1 week")? == 604_800_000.0
+    assert ms.parse("1 month")? == 2_629_800_000.0
+    assert ms.parse("1 year")? == 31_557_600_000.0
+    assert ms.parse("1.5 hours")? == 5_400_000.0
+    assert ms.parse("-100 milliseconds")? == -100.0
+    assert ms.parse("-1.5 hours")? == -5_400_000.0
+    assert ms.parse("-.5 hr")? == -1_800_000.0
+}
+
+test "parse: rejects empty and over-long strings" {
+    assert try { ms.parse("")? } is .Err(.BadLength)
+    let long = ""
+    for _ in 0..101 { long.push("▲") }
+    assert try { ms.parse(long)? } is .Err(.BadLength)
+}
+
+// The tests below are not in upstream: they pin behaviour its regex and `switch` imply.
+
+test "extra: every unit alias" {
+    let names = "years year yrs yr y months month mo weeks week w days day d hours hour hrs hr h minutes minute mins min m seconds second secs sec s milliseconds millisecond msecs msec ms"
+    let count: u64 = 0
+    for name in names.split(" ") {
+        assert ms.parse("2 $name")? == 2.0 * ms.parse("1$name")?
+        count += 1
+    }
+    assert count == 34
+}
+
+test "extra: the length limit counts UTF-16 code units" {
+    let text = "1"
+    for _ in 0..99 { text.push(" ") }
+    assert ms.parse(text)? == 1.0
+    text.push(" ")
+    assert try { ms.parse(text)? } is .Err(.BadLength)
+    // 100 units in 300 bytes is short enough to be read, then refused as a number.
+    let wide = ""
+    for _ in 0..100 { wide.push("▲") }
+    assert try { ms.parse(wide)? } is .Err(.NoMatch)
+}
+
+test "extra: the edges of the pattern" {
+    assert ms.parse("1 ")? == 1.0
+    assert try { ms.parse(" 1")? } is .Err(.NoMatch)
+    assert try { ms.parse("1.")? } is .Err(.NoMatch)
+    assert try { ms.parse(".")? } is .Err(.NoMatch)
+    assert try { ms.parse("-")? } is .Err(.NoMatch)
+    assert try { ms.parse("+1")? } is .Err(.NoMatch)
+    assert try { ms.parse("1e3")? } is .Err(.NoMatch)
+    assert try { ms.parse("1\ts")? } is .Err(.NoMatch)
+    assert try { ms.parse("1s\n")? } is .Err(.NoMatch)
+}

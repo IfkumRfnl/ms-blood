@@ -1,0 +1,165 @@
+/// Ported from vercel/ms `src/format.test.ts`.
+namespace ms
+
+test "format_long: support milliseconds" {
+    assert ms.format_long(500.0)? == "500 ms"
+    assert ms.format_long(-500.0)? == "-500 ms"
+}
+
+test "format_long: support seconds" {
+    assert ms.format_long(1000.0)? == "1 second"
+    assert ms.format_long(1200.0)? == "1 second"
+    assert ms.format_long(10000.0)? == "10 seconds"
+    assert ms.format_long(-1000.0)? == "-1 second"
+    assert ms.format_long(-1200.0)? == "-1 second"
+    assert ms.format_long(-10000.0)? == "-10 seconds"
+}
+
+test "format_long: support minutes" {
+    assert ms.format_long(60.0 * 1000.0)? == "1 minute"
+    assert ms.format_long(60.0 * 1200.0)? == "1 minute"
+    assert ms.format_long(60.0 * 10000.0)? == "10 minutes"
+    assert ms.format_long(-1.0 * 60.0 * 1000.0)? == "-1 minute"
+    assert ms.format_long(-1.0 * 60.0 * 1200.0)? == "-1 minute"
+    assert ms.format_long(-1.0 * 60.0 * 10000.0)? == "-10 minutes"
+}
+
+test "format_long: support hours" {
+    assert ms.format_long(60.0 * 60.0 * 1000.0)? == "1 hour"
+    assert ms.format_long(60.0 * 60.0 * 1200.0)? == "1 hour"
+    assert ms.format_long(60.0 * 60.0 * 10000.0)? == "10 hours"
+    assert ms.format_long(-1.0 * 60.0 * 60.0 * 1000.0)? == "-1 hour"
+    assert ms.format_long(-1.0 * 60.0 * 60.0 * 1200.0)? == "-1 hour"
+    assert ms.format_long(-1.0 * 60.0 * 60.0 * 10000.0)? == "-10 hours"
+}
+
+test "format_long: support days" {
+    assert ms.format_long(1.0 * 24.0 * 60.0 * 60.0 * 1000.0)? == "1 day"
+    assert ms.format_long(1.0 * 24.0 * 60.0 * 60.0 * 1200.0)? == "1 day"
+    assert ms.format_long(6.0 * 24.0 * 60.0 * 60.0 * 1000.0)? == "6 days"
+    assert ms.format_long(-1.0 * 1.0 * 24.0 * 60.0 * 60.0 * 1000.0)? == "-1 day"
+    assert ms.format_long(-1.0 * 1.0 * 24.0 * 60.0 * 60.0 * 1200.0)? == "-1 day"
+    assert ms.format_long(-1.0 * 6.0 * 24.0 * 60.0 * 60.0 * 1000.0)? == "-6 days"
+}
+
+test "format_long: support weeks" {
+    assert ms.format_long(1.0 * 7.0 * 24.0 * 60.0 * 60.0 * 1000.0)? == "1 week"
+    assert ms.format_long(2.0 * 7.0 * 24.0 * 60.0 * 60.0 * 1000.0)? == "2 weeks"
+    assert ms.format_long(-1.0 * 1.0 * 7.0 * 24.0 * 60.0 * 60.0 * 1000.0)? == "-1 week"
+    assert ms.format_long(-1.0 * 2.0 * 7.0 * 24.0 * 60.0 * 60.0 * 1000.0)? == "-2 weeks"
+}
+
+test "format_long: support months" {
+    assert ms.format_long(30.4375 * 24.0 * 60.0 * 60.0 * 1000.0)? == "1 month"
+    assert ms.format_long(30.4375 * 24.0 * 60.0 * 60.0 * 1200.0)? == "1 month"
+    assert ms.format_long(30.4375 * 24.0 * 60.0 * 60.0 * 10000.0)? == "10 months"
+    assert ms.format_long(-1.0 * 30.4375 * 24.0 * 60.0 * 60.0 * 1000.0)? == "-1 month"
+    assert ms.format_long(-1.0 * 30.4375 * 24.0 * 60.0 * 60.0 * 1200.0)? == "-1 month"
+    assert ms.format_long(-1.0 * 30.4375 * 24.0 * 60.0 * 60.0 * 10000.0)? == "-10 months"
+}
+
+test "format_long: support years" {
+    assert ms.format_long(365.25 * 24.0 * 60.0 * 60.0 * 1000.0 + 1.0)? == "1 year"
+    assert ms.format_long(365.25 * 24.0 * 60.0 * 60.0 * 1200.0 + 1.0)? == "1 year"
+    assert ms.format_long(365.25 * 24.0 * 60.0 * 60.0 * 10000.0 + 1.0)? == "10 years"
+    assert ms.format_long(-1.0 * 365.25 * 24.0 * 60.0 * 60.0 * 1000.0 - 1.0)? == "-1 year"
+    assert ms.format_long(-1.0 * 365.25 * 24.0 * 60.0 * 60.0 * 1200.0 - 1.0)? == "-1 year"
+    assert ms.format_long(-1.0 * 365.25 * 24.0 * 60.0 * 60.0 * 10000.0 - 1.0)? == "-10 years"
+}
+
+test "format_long: round" {
+    assert ms.format_long(234234234.0)? == "3 days"
+    assert ms.format_long(-234234234.0)? == "-3 days"
+}
+
+test "format: support milliseconds" {
+    assert ms.format(500.0)? == "500ms"
+    assert ms.format(-500.0)? == "-500ms"
+}
+
+test "format: support seconds" {
+    assert ms.format(1000.0)? == "1s"
+    assert ms.format(10000.0)? == "10s"
+    assert ms.format(-1000.0)? == "-1s"
+    assert ms.format(-10000.0)? == "-10s"
+}
+
+test "format: support minutes" {
+    assert ms.format(60.0 * 1000.0)? == "1m"
+    assert ms.format(60.0 * 10000.0)? == "10m"
+    assert ms.format(-1.0 * 60.0 * 1000.0)? == "-1m"
+    assert ms.format(-1.0 * 60.0 * 10000.0)? == "-10m"
+}
+
+test "format: support hours" {
+    assert ms.format(60.0 * 60.0 * 1000.0)? == "1h"
+    assert ms.format(60.0 * 60.0 * 10000.0)? == "10h"
+    assert ms.format(-1.0 * 60.0 * 60.0 * 1000.0)? == "-1h"
+    assert ms.format(-1.0 * 60.0 * 60.0 * 10000.0)? == "-10h"
+}
+
+test "format: support days" {
+    assert ms.format(24.0 * 60.0 * 60.0 * 1000.0)? == "1d"
+    assert ms.format(24.0 * 60.0 * 60.0 * 6000.0)? == "6d"
+    assert ms.format(-1.0 * 24.0 * 60.0 * 60.0 * 1000.0)? == "-1d"
+    assert ms.format(-1.0 * 24.0 * 60.0 * 60.0 * 6000.0)? == "-6d"
+}
+
+test "format: support weeks" {
+    assert ms.format(1.0 * 7.0 * 24.0 * 60.0 * 60.0 * 1000.0)? == "1w"
+    assert ms.format(2.0 * 7.0 * 24.0 * 60.0 * 60.0 * 1000.0)? == "2w"
+    assert ms.format(-1.0 * 1.0 * 7.0 * 24.0 * 60.0 * 60.0 * 1000.0)? == "-1w"
+    assert ms.format(-1.0 * 2.0 * 7.0 * 24.0 * 60.0 * 60.0 * 1000.0)? == "-2w"
+}
+
+test "format: support months" {
+    assert ms.format(30.4375 * 24.0 * 60.0 * 60.0 * 1000.0)? == "1mo"
+    assert ms.format(30.4375 * 24.0 * 60.0 * 60.0 * 1200.0)? == "1mo"
+    assert ms.format(30.4375 * 24.0 * 60.0 * 60.0 * 10000.0)? == "10mo"
+    assert ms.format(-1.0 * 30.4375 * 24.0 * 60.0 * 60.0 * 1000.0)? == "-1mo"
+    assert ms.format(-1.0 * 30.4375 * 24.0 * 60.0 * 60.0 * 1200.0)? == "-1mo"
+    assert ms.format(-1.0 * 30.4375 * 24.0 * 60.0 * 60.0 * 10000.0)? == "-10mo"
+}
+
+test "format: support years" {
+    assert ms.format(365.25 * 24.0 * 60.0 * 60.0 * 1000.0 + 1.0)? == "1y"
+    assert ms.format(365.25 * 24.0 * 60.0 * 60.0 * 1200.0 + 1.0)? == "1y"
+    assert ms.format(365.25 * 24.0 * 60.0 * 60.0 * 10000.0 + 1.0)? == "10y"
+    assert ms.format(-1.0 * 365.25 * 24.0 * 60.0 * 60.0 * 1000.0 - 1.0)? == "-1y"
+    assert ms.format(-1.0 * 365.25 * 24.0 * 60.0 * 60.0 * 1200.0 - 1.0)? == "-1y"
+    assert ms.format(-1.0 * 365.25 * 24.0 * 60.0 * 60.0 * 10000.0 - 1.0)? == "-10y"
+}
+
+test "format: round" {
+    assert ms.format(234234234.0)? == "3d"
+    assert ms.format(-234234234.0)? == "-3d"
+}
+
+test "format: rejects NaN and the infinities" {
+    let inf = 1.0 / 0.0
+    let bad: Vec<f64> = [inf - inf, inf, -inf]
+    for x in bad {
+        assert try { ms.format(x)? } is .Err(_)
+        assert try { ms.format_long(x)? } is .Err(_)
+    }
+}
+
+// The tests below are not in upstream: they pin JavaScript behaviour the port reproduces.
+// Every expected string was produced by upstream's code in Node.
+
+test "extra: ties round toward positive infinity, plurality follows the magnitude" {
+    assert ms.format(1500.0)? == "2s"
+    assert ms.format(-1500.0)? == "-1s"
+    assert ms.format_long(-1500.0)? == "-1 seconds"
+    assert ms.format_long(1499.0)? == "1 second"
+}
+
+test "extra: numbers are spelled as JavaScript spells them" {
+    assert ms.format(-0.0)? == "0ms"
+    assert ms.format(0.5)? == "0.5ms"
+    assert ms.format(123.456)? == "123.456ms"
+    assert ms.format_long(-0.000001)? == "-0.000001 ms"
+    assert ms.format(1.5e-7)? == "1.5e-7ms"
+    assert ms.format(1.0e30)? == "31688087814028950000y"
+    assert ms.format(1.0e300)? == "3.1688087814028952e+289y"
+}
