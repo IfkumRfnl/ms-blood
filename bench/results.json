@@ -1,0 +1,150 @@
+{
+  "title": "ms-blood",
+  "date": "2026-12-25",
+  "machine": {
+    "cpu": "13th Gen Intel(R) Core(TM) i5-13450HX",
+    "os": "Windows_NT 10.0.26100",
+    "arch": "x64"
+  },
+  "contenders": [
+    {
+      "name": "ms-blood",
+      "version": "blood 0.0.23"
+    },
+    {
+      "name": "vercel/ms on Node",
+      "version": "Node v25.1.0"
+    },
+    {
+      "name": "vercel/ms on Bun",
+      "version": "Bun 1.4.0"
+    }
+  ],
+  "source": "b44c730cb0568bb6d16fb1ff99d5b46a048d8113298d87d7127f0633da8ce528",
+  "parity": {
+    "sha256": "8ec121a7800ca9c36b56a9b2c14c65748e7e91125de3b84df93132986c285e8b",
+    "bytes": 4155808
+  },
+  "method": {
+    "passes": 30,
+    "discarded": 10,
+    "rounds": 6,
+    "notes": [
+      "100,000 strings and 100,000 numbers per pass, one thread"
+    ]
+  },
+  "workloads": [
+    {
+      "name": "parse",
+      "unit": "ns/op",
+      "results": [
+        {
+          "name": "ms-blood",
+          "ns": 21.706,
+          "p25": 21.53675,
+          "p75": 21.89775,
+          "samples": 120
+        },
+        {
+          "name": "vercel/ms on Node",
+          "ns": 180.2955,
+          "p25": 178.3995,
+          "p75": 182.163,
+          "samples": 120
+        },
+        {
+          "name": "vercel/ms on Bun",
+          "ns": 173.971,
+          "p25": 161.30475,
+          "p75": 185.26225,
+          "samples": 120
+        }
+      ],
+      "speedup": 8.306251727632914
+    },
+    {
+      "name": "format",
+      "unit": "ns/op",
+      "results": [
+        {
+          "name": "ms-blood",
+          "ns": 19.054,
+          "p25": 18.94825,
+          "p75": 19.2745,
+          "samples": 120
+        },
+        {
+          "name": "vercel/ms on Node",
+          "ns": 32.418499999999995,
+          "p25": 32.07225,
+          "p75": 32.913,
+          "samples": 120
+        },
+        {
+          "name": "vercel/ms on Bun",
+          "ns": 30.3475,
+          "p25": 26.75725,
+          "p75": 32.3195,
+          "samples": 120
+        }
+      ],
+      "speedup": 1.7014012805710086
+    },
+    {
+      "name": "format_long",
+      "unit": "ns/op",
+      "results": [
+        {
+          "name": "ms-blood",
+          "ns": 21.477,
+          "p25": 21.323500000000003,
+          "p75": 21.62475,
+          "samples": 120
+        },
+        {
+          "name": "vercel/ms on Node",
+          "ns": 42.399,
+          "p25": 41.66525,
+          "p75": 43.018,
+          "samples": 120
+        },
+        {
+          "name": "vercel/ms on Bun",
+          "ns": 30.1075,
+          "p25": 26.9745,
+          "p75": 31.679499999999997,
+          "samples": 120
+        }
+      ],
+      "speedup": 1.9741584020114542
+    },
+    {
+      "name": "write",
+      "unit": "ns/op",
+      "results": [
+        {
+          "name": "ms-blood",
+          "ns": 10.966000000000001,
+          "p25": 10.88775,
+          "p75": 11.099250000000001,
+          "samples": 120
+        },
+        {
+          "name": "vercel/ms on Node",
+          "ns": 77.3425,
+          "p25": 76.1085,
+          "p75": 78.60499999999999,
+          "samples": 120
+        },
+        {
+          "name": "vercel/ms on Bun",
+          "ns": 149.5685,
+          "p25": 122.7795,
+          "p75": 174.40825,
+          "samples": 120
+        }
+      ],
+      "speedup": 7.052936348714207
+    }
+  ]
+}

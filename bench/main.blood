@@ -1,0 +1,85 @@
+/// The Blood side of the benchmark. `bench/run.mjs` drives it; `bench/rival.mjs` is its twin.
+///
+///   ms-bench verify STRINGS NUMBERS     every result, one per line, for the parity check
+///   ms-bench time STRINGS NUMBERS N     N timed passes, one JSON line per workload
+namespace ms_bench
+
+@derive(Copy)
+priv struct Usage {}
+
+pub fn main() needs { std.sys.Fs, std.sys.Stdio, std.sys.Env } fails { std.sys.IoError, std.Malformed, std.Overflow, ms.NotFinite, ms_bench.Usage } {
+    let args = std.os.args()
+    if args.len() < 3 { fail ms_bench.Usage {} }
+    let strings = std.sys.Fs.read_text(args[1])?.trim().split("\n")
+    let numbers: Vec<f64> = []
+    for line in std.sys.Fs.read_text(args[2])?.trim().split("\n") {
+        numbers.push(std.num.parse_f64(line)?)
+    }
+
+    if args[0] == "verify" {
+        let out = std.bytes.Bytes.new()
+        for s in strings {
+            // A result that JavaScript prints as NaN, or the exact bits of the number.
+            let v = ms.parse(s) ?? std.f64.from_bits(0x7ff8_0000_0000_0000)
+            out.push_hex(std.f64.to_bits(v), 16, .Lower)
+            out.push_byte('\n')
+        }
+        for x in numbers {
+            out.push_str(ms.format(x)?)
+            out.push_byte('\n')
+            out.push_str(ms.format_long(x)?)
+            out.push_byte('\n')
+            ms.push_format(mut out, x)?
+            out.push_byte('\n')
+            ms.push_format_long(mut out, x)?
+            out.push_byte('\n')
+        }
+        std.sys.Stdio.write_out(out)?
+        return
+    }
+
+    let passes = std.num.parse_u64(args[3])?
+    let parse_ns: Vec<u64> = []
+    let format_ns: Vec<u64> = []
+    let long_ns: Vec<u64> = []
+    let write_ns: Vec<u64> = []
+    let page = std.bytes.Bytes.new()
+    let sum: f64 = 0.0
+    let chars: u64 = 0
+    for _ in 0..passes {
+        let t0 = std.perf.now_ns()
+        for s in strings { sum += ms.parse(s) ?? 0.0 }
+        let t1 = std.perf.now_ns()
+        for x in numbers { chars += (ms.format(x) ?? "").len() }
+        let t2 = std.perf.now_ns()
+        for x in numbers { chars += (ms.format_long(x) ?? "").len() }
+        let t3 = std.perf.now_ns()
+        page.clear()
+        for x in numbers {
+            ms.push_format_long(mut page, x) ?? ()
+            page.push_byte('\n')
+        }
+        chars += page.len()
+        let t4 = std.perf.now_ns()
+        parse_ns.push(t1 - t0)
+        format_ns.push(t2 - t1)
+        long_ns.push(t3 - t2)
+        write_ns.push(t4 - t3)
+    }
+    let out = ""
+    report(mut out, "parse", strings.len(), parse_ns)
+    report(mut out, "format", numbers.len(), format_ns)
+    report(mut out, "format_long", numbers.len(), long_ns)
+    report(mut out, "write", numbers.len(), write_ns)
+    out.push("{\"name\":\"check\",\"sum\":\"$sum\",\"chars\":$chars}\n")
+    std.sys.Stdio.write_out(out)?
+}
+
+priv fn report(mut out: str, name: str, ops: u64, ns: Vec<u64>) {
+    out.push("{\"name\":\"$name\",\"ops\":$ops,\"ns\":[")
+    for i in 0..ns.len() {
+        if i > 0 { out.push(",") }
+        std.text.push_u64(mut out, ns[i])
+    }
+    out.push("]}\n")
+}

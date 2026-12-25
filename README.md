@@ -1,152 +1,62 @@
-<div align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/banner-dark.svg">
+  <img src="assets/banner-light.svg" alt="ms: time strings to milliseconds and back, in Blood" width="100%">
+</picture>
 
-<img src="assets/blood.svg" alt="Blood" width="320">
+[`vercel/ms`](https://github.com/vercel/ms) turns `"2 days"` into `172800000` and back. This is that library rebuilt in [Blood](https://blood-lang.org), with the same answers and none of the regex.
 
-# ms-blood
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/bench-dark.svg">
+  <img src="assets/bench-light.svg" alt="Benchmark: parse 8.3x, format 1.7x, format_long 2x and push_format_long 7.1x the speed of vercel/ms on Node" width="100%">
+</picture>
 
-**Convert time strings such as `"2 days"` to milliseconds and back, in [Blood](https://blood-lang.org).**
+Every run first checks that both versions give byte-identical results on the 200,000 benchmark inputs. If one differs, nothing is timed. [Method and raw numbers](bench/results.json), or run it yourself: `node bench/run.mjs`.
 
-</div>
-
-> [!IMPORTANT]
-> This is an **unofficial community port** of [`vercel/ms`](https://github.com/vercel/ms).
-> It is **not affiliated with, or endorsed by, Anomaly or Vercel**.
-> Blood is early pre-alpha and changes quickly. This port was built and tested with **Blood 0.0.23**.
-
-## Install
-
-Install Blood 0.0.23 (Linux or macOS; see [Blood's requirements](https://github.com/anomalyco/blood#get-started)):
-
-```sh
-curl -fsSLO https://github.com/anomalyco/blood/raw/HEAD/tools/install/install.sh &&
-  sh install.sh --version 0.0.23
-export PATH="$HOME/.blood/bin:$PATH"
-```
-
-Then add the package to your project:
+## Use it
 
 ```sh
 blood pkg add https://github.com/IfkumRfnl/ms-blood --branch main --name ms
 ```
 
-`--name ms` is needed because the package is called `ms` and the repository is not.
-
-## Usage
-
 ```rust
-namespace consumer
+let timeout = ms.parse("1.5h") ?? 30_000.0
+let page = std.bytes.Bytes.new()
+page.push_str("timeout is ${ms.format_long(timeout)?}, or ${ms.format(timeout)?}\n")
 
-pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError, ms.ParseError, ms.NotFinite } {
-    let timeout = ms.parse("1.5h")?
-    let label = ms.format_long(timeout)?
-    let fallback = ms.parse("soon") ?? 1000.0
-    std.sys.Stdio.write_out("$timeout | $label | $fallback\n")?
+// Writing many? Append to one buffer and skip the strings.
+for elapsed in [840.0f64, 95_000.0, 172_800_000.0] {
+    ms.push_format_long(mut page, elapsed)?
+    page.push_byte('\n')
 }
 ```
-
-In a project named `consumer`, `blood run` prints:
 
 ```text
-5400000.0 | 2 hours | 1000.0
+timeout is 2 hours, or 2h
+840 ms
+2 minutes
+2 days
 ```
 
-To tell the two parse failures apart, catch them:
-
-```rust
-let message = try {
-    ms.parse("soon")?
-    "ok"
-} catch {
-    ms.ParseError.BadLength => "empty or too long",
-    ms.ParseError.NoMatch => "not a time",
-}
-```
-
-This repository also has a [small example](example/main.blood):
-
-```console
-$ blood run ms_example.main
-parse("2 days")     = 172800000.0
-parse("-3 min")     = -180000.0
-format(two_days)    = 2d
-format_long(5.4e6)  = 2 hours
-```
-
-## API
-
-| Item | What it does | Fails with |
-|---|---|---|
-| `ms.parse(s: str) -> f64` | Reads `"2 days"`, `"1.5h"`, `"-3 min"` or `"100"` as milliseconds | `ms.ParseError` |
-| `ms.format(millis: f64) -> str` | Short form: `"2d"`, `"-3m"`, `"500ms"` | `ms.NotFinite` |
-| `ms.format_long(millis: f64) -> str` | Long form: `"2 days"`, `"-3 minutes"`, `"500 ms"` | `ms.NotFinite` |
-| `ms.ParseError` | `.BadLength`: empty, or longer than 100. `.NoMatch`: not a time string | |
-| `ms.NotFinite` | The input was NaN or an infinity | |
-
-A string is a number, then optional spaces, then an optional unit. A number without a unit is in milliseconds.
-The number may be negative and may have a decimal point (`-.5h`). Units ignore case.
-
-Formatting picks the largest unit, up to years, that the value reaches, and rounds to a whole number of it.
-
-## Units
-
-| Unit | Accepted spellings | Milliseconds | Written by `format` / `format_long` |
-|---|---|---:|---|
-| Year (365.25 days) | `years` `year` `yrs` `yr` `y` | 31557600000 | `y` / `year(s)` |
-| Month (1/12 year) | `months` `month` `mo` | 2629800000 | `mo` / `month(s)` |
-| Week | `weeks` `week` `w` | 604800000 | `w` / `week(s)` |
-| Day | `days` `day` `d` | 86400000 | `d` / `day(s)` |
-| Hour | `hours` `hour` `hrs` `hr` `h` | 3600000 | `h` / `hour(s)` |
-| Minute | `minutes` `minute` `mins` `min` `m` | 60000 | `m` / `minute(s)` |
-| Second | `seconds` `second` `secs` `sec` `s` | 1000 | `s` / `second(s)` |
-| Millisecond | `milliseconds` `millisecond` `msecs` `msec` `ms` | 1 | `ms` / `ms` |
-
-## Differences from upstream
-
-| `vercel/ms` | This port |
+| | |
 |---|---|
-| `ms(value, options)` accepts a string or a number | No overloads: call `ms.parse` or `ms.format` |
-| `format(n, { long: true })` | `ms.format_long(n)` |
-| `parse` returns `NaN` for an unreadable string | Fails with `ms.ParseError.NoMatch` |
-| `parse` throws for an empty or over-long string | Fails with `ms.ParseError.BadLength` |
-| `format` throws for `NaN` or `Infinity` | Fails with `ms.NotFinite` |
-| Throws for `undefined`, `null`, arrays or objects | The type checker refuses them, so there is nothing to test |
-| `parseStrict` and the `StringValue` type | Left out: they only add TypeScript types |
-| Error messages include the rejected value | Errors carry no value |
-| Numbers are `number` | Numbers are `f64`. Convert integers with `.to_f64()` |
+| `ms.parse(s) -> f64` | `"1.5h"` to `5400000.0`. Fails with `ms.ParseError`: `.NoMatch`, or `.BadLength` for empty or over 100 characters |
+| `ms.format(x) -> str` | `5400000.0` to `"2h"`. Fails with `ms.NotFinite` for NaN and infinities |
+| `ms.format_long(x) -> str` | `5400000.0` to `"2 hours"` |
+| `ms.push_format(mut out, x)`<br>`ms.push_format_long(mut out, x)` | The same text, appended to a `std.bytes.Bytes` |
 
-These upstream behaviours are kept on purpose, including the surprising ones:
+Units, in any case, with or without a space: `ms` `s` `m` `h` `d` `w` `mo` `y`, and their longer spellings such as `msecs`, `hrs` and `minutes`. A bare number is milliseconds.
 
-- The length limit is 100 UTF-16 code units, as JavaScript counts them (upstream's error message says 99).
-- Rounding is JavaScript's `Math.round`, where a tie goes toward positive infinity: `ms.format(-1500.0)` is `"-1s"`.
-- The long form picks the plural from the size before rounding: `ms.format_long(-1500.0)` is `"-1 seconds"`.
-- Fractions and very large values are spelled as JavaScript spells them, such as `"0.5ms"` and `"3.1688087814028952e+289y"`.
+## Where the speed comes from
 
-## Tests
+The first version of this port translated the JavaScript line by line. It formatted 40% *slower* than Node. So the design changed:
 
-```sh
-git clone https://github.com/IfkumRfnl/ms-blood && cd ms-blood
-blood check
-blood test
-```
+- **Parsing reads the bytes once.** No regex, no copies. Digits collect into an integer, and one division places the decimal point, correctly rounded.
+- **Units are found by a perfect hash.** The letters pack into one 64-bit word, and one multiply and one lookup pick out the right one of 34 spellings.
+- **Formatting happens in registers.** Below a year, a rounded count never has more than three digits. Sign, digits and unit fit in two machine words, which are written in one go.
+- **Nothing touches the heap.** A [test](format_tests.blood) with an allocation budget of zero holds that line.
 
-On Blood 0.0.23, `blood test` ended with:
+[DESIGN.md](DESIGN.md) has the details, and the few places where the API differs from the original.
 
-```text
-ok listed=0 picked=33 executed=33 passed=33 failed=0 skipped=0 refused=0
-```
+---
 
-The tests are ported from upstream's `parse.test.ts` and `format.test.ts`, with the extra inputs from
-`parse-strict.test.ts` and `index.test.ts`. Tests named `extra:` are new in this port.
-Upstream's tests that pass non-string or non-number values have no Blood equivalent.
-
-While porting, the output was also compared with upstream's `src/index.ts` (commit
-[`4ff48ce`](https://github.com/vercel/ms/commit/4ff48cec099f0514c3e9bbca18706c9c21122bfb)) running in Node 22,
-on randomly generated inputs: 100,000 strings to parse and 200,000 numbers to format both ways.
-All results matched. The comparison script is not part of this repository.
-
-## Credits and licence
-
-- The library's design, behaviour and test cases come from [`vercel/ms`](https://github.com/vercel/ms), MIT, Copyright (c) 2025 Vercel, Inc.
-- The logo is the [Blood logo](https://github.com/anomalyco/blood/blob/dev/docs/assets/blood.svg) from `anomalyco/blood`, MIT, Copyright (c) 2026 Anomaly. See [`assets/blood.LICENSE`](assets/blood.LICENSE).
-
-This port is released under the [MIT License](LICENSE).
+An independent port, built and tested on Blood 0.0.23. The original is by [Vercel](https://github.com/vercel/ms). Both are [MIT](LICENSE).

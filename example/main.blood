@@ -1,10 +1,14 @@
 namespace ms_example
 
-pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError, ms.ParseError, ms.NotFinite } {
-    let two_days = ms.parse("2 days")?
-    let out = "parse(\"2 days\")     = $two_days\n"
-    out.push("parse(\"-3 min\")     = ${ms.parse("-3 min")?}\n")
-    out.push("format(two_days)    = ${ms.format(two_days)?}\n")
-    out.push("format_long(5.4e6)  = ${ms.format_long(5_400_000.0)?}\n")
-    std.sys.Stdio.write_out(out)?
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError, ms.NotFinite } {
+    let timeout = ms.parse("1.5h") ?? 30_000.0
+    let page = std.bytes.Bytes.new()
+    page.push_str("timeout is ${ms.format_long(timeout)?}, or ${ms.format(timeout)?}\n")
+
+    // Writing many? Append to one buffer and skip the strings.
+    for elapsed in [840.0f64, 95_000.0, 172_800_000.0] {
+        ms.push_format_long(mut page, elapsed)?
+        page.push_byte('\n')
+    }
+    std.sys.Stdio.write_out(page)?
 }

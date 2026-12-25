@@ -1,0 +1,6 @@
+Package {
+    name: "ms-bench"
+    entry: "ms_bench.main"
+    deps: [Dep { name: "ms" }]
+    caps: [.Fs, .Stdio, .Env]
+}

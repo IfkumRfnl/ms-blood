@@ -163,3 +163,32 @@ test "extra: numbers are spelled as JavaScript spells them" {
     assert ms.format(1.0e30)? == "31688087814028950000y"
     assert ms.format(1.0e300)? == "3.1688087814028952e+289y"
 }
+
+test "extra: appending writes the same text as returning it" {
+    let inf = 1.0 / 0.0
+    let out = std.bytes.Bytes.new()
+    for x in [0.0f64, -7.0, 999.0, 999.5, 1500.0, -90_000.0, 3.2e10, -4.0e13, 1.0e30] {
+        out.clear()
+        ms.push_format(mut out, x)?
+        out.push_byte('|')
+        ms.push_format_long(mut out, x)?
+        assert out.to_str()? == "${ms.format(x)?}|${ms.format_long(x)?}"
+    }
+    // A refused number leaves the buffer as it was.
+    out.clear()
+    out.push_str("kept")
+    assert try { ms.push_format(mut out, inf)? } is .Err(_)
+    assert try { ms.push_format_long(mut out, inf - inf)? } is .Err(_)
+    assert out.to_str()? == "kept"
+}
+
+@budget(max_heap_allocs: 0)
+priv fn round_trip_without_heap() -> f64 {
+    let total = 0.0
+    for s in ["2 days", "-1.5h", "53 milliseconds", "10 yrs"] { total += ms.parse(s) ?? 0.0 }
+    total + (ms.format_long(-59_000.0) ?? "").len().to_f64()
+}
+
+test "extra: parsing and formatting never touch the heap" {
+    assert round_trip_without_heap() > 0.0
+}

@@ -1,0 +1,6 @@
+{
+  "parse": { "name": "parse", "detail": "\"1.5h\" to a number" },
+  "format": { "name": "format", "detail": "a number to \"2h\"" },
+  "format_long": { "name": "format_long", "detail": "a number to \"2 hours\"" },
+  "write": { "name": "push_format_long", "detail": "100,000 lines, one buffer" }
+}

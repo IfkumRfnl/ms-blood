@@ -4,3 +4,6 @@
 *.o
 target/
 .blood/
+
+# benchmark downloads, corpus and binaries
+/bench/.data/
