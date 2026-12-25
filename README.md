@@ -7,7 +7,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/bench-dark.svg">
-  <img src="assets/bench-light.svg" alt="Benchmark: parse 8.3x, format 1.7x, format_long 2x and push_format_long 7.1x the speed of vercel/ms on Node" width="100%">
+  <img src="assets/bench-light.svg" alt="Benchmark: parse 8.3x, format 1.7x, format_long 2x and push_format_long 7x the speed of vercel/ms on Node" width="100%">
 </picture>
 
 Every run first checks that both versions give byte-identical results on the 200,000 benchmark inputs. If one differs, nothing is timed. [Method and raw numbers](bench/results.json), or run it yourself: `node bench/run.mjs`.
@@ -51,7 +51,7 @@ Units, in any case, with or without a space: `ms` `s` `m` `h` `d` `w` `mo` `y`, 
 - **Parsing reads the bytes once.** No regex, no copies. Digits collect into an integer, and one division places the decimal point, correctly rounded.
 - **Units are found by a perfect hash.** The letters pack into one 64-bit word, and one multiply and one lookup pick out the right one of 34 spellings.
 - **Formatting happens in registers.** Below a year, a rounded count never has more than three digits. Sign, digits and unit fit in two machine words, which are written in one go.
-- **Nothing touches the heap.** A [test](format_tests.blood) with an allocation budget of zero holds that line.
+- **Nothing touches the heap.** A [test](tests/format_tests.blood) with an allocation budget of zero holds that line.
 
 [DESIGN.md](DESIGN.md) has the details, and the few places where the API differs from the original.
 

@@ -1,0 +1,103 @@
+/// Text to milliseconds.
+namespace ms
+
+/// Why `ms.parse` refused a string.
+@derive(Copy, Eq, Show)
+pub enum ParseError {
+    /// The string is empty or longer than 100 UTF-16 code units.
+    BadLength
+    /// The string is not a number with an optional unit. Upstream returns `NaN`.
+    NoMatch
+}
+
+/// Parses a string such as `"1.5h"`, `"-3 min"` or `"100"` into milliseconds.
+///
+/// One pass over the bytes, with no copies and no allocation.
+pub fn parse(s: str) -> f64 fails { ms.ParseError } {
+    let b: [u8] = s
+    let n = b.len()
+    if n == 0 || n > 100 { fail long_or_empty(s) }
+
+    // -?\d*\.?\d+ gathered as one integer and a count of decimal places.
+    let start: u64 = if b[0] == '-' { 1 } else { 0 }
+    let i = start
+    let digits: u64 = 0
+    while i < n && is_digit(b[i]) {
+        digits = push_digit(digits, b[i])
+        i += 1
+    }
+    let count = i - start
+    let places: u64 = 0
+    if i < n && b[i] == '.' {
+        i += 1
+        let point = i
+        while i < n && is_digit(b[i]) {
+            digits = push_digit(digits, b[i])
+            i += 1
+        }
+        places = i - point
+        count += places
+        if places == 0 { fail .NoMatch }
+    }
+    if count == 0 { fail .NoMatch }
+
+    // Up to 15 digits, the integer and the power of ten are both exact doubles, so one division
+    // rounds correctly. Anything longer takes the general parser.
+    let size = if count <= 15 {
+        if places == 0 { digits.to_f64() } else { digits.to_f64() / POW10[places] }
+    } else {
+        std.num.parse_f64(s[start..i]) catch { std.Malformed { .. } => fail .NoMatch }
+    }
+
+    while i < n && b[i] == ' ' { i += 1 }
+    let value = size * unit_scale(b[i..n])?
+    if start == 1 { -value } else { value }
+}
+
+priv const POW10: [f64; 16] = [
+    1.0, 1.0e1, 1.0e2, 1.0e3, 1.0e4, 1.0e5, 1.0e6, 1.0e7,
+    1.0e8, 1.0e9, 1.0e10, 1.0e11, 1.0e12, 1.0e13, 1.0e14, 1.0e15,
+]
+
+@inline
+priv fn is_digit(c: u8) -> bool { c >= '0' && c <= '9' }
+
+/// Wraps past 19 digits; `parse` only uses the result up to 15.
+@inline
+@overflow(wrap)
+priv fn push_digit(acc: u64, c: u8) -> u64 { acc * 10 + (c - '0').to_u64() }
+
+/// Upstream limits JavaScript's `length`, which counts UTF-16 code units. A string over 100 bytes
+/// but within 100 units has characters outside ASCII, so it cannot match either way.
+@cold
+priv fn long_or_empty(s: str) -> ms.ParseError {
+    let units: u64 = 0
+    for c in s.chars() { units += if c >= 0x1_0000 { 2 } else { 1 } }
+    if units == 0 || units > 100 { .BadLength } else { .NoMatch }
+}
+
+/// Packs the unit's letters into one integer, lower-cased, and finds it with one probe of a
+/// perfect hash: no string compares and no hard-to-predict branches.
+@inline
+@overflow(wrap)
+priv fn unit_scale(unit: [u8]) -> f64 fails { ms.ParseError } {
+    if unit.len() > 8 { return long_unit_scale(unit)? }
+    let key: u64 = 0
+    // Only letters land on 'a'..='z' when bit 0x20 is set, so this cannot confuse other bytes.
+    for c in unit { key = key << 8 | (c | 0x20).to_u64() }
+    let slot = (key * UNIT_HASH) >> 58
+    if UNIT_KEYS[slot] != key { fail .NoMatch }
+    UNIT_SCALES[slot]
+}
+
+priv const MILLISECONDS: [u8; 12] = b"milliseconds"
+
+/// Only `millisecond` and `milliseconds` are longer than eight letters.
+priv fn long_unit_scale(unit: [u8]) -> f64 fails { ms.ParseError } {
+    let n = unit.len()
+    if n != 11 && n != 12 { fail .NoMatch }
+    for i in 0..n {
+        if unit[i] | 0x20 != MILLISECONDS[i] { fail .NoMatch }
+    }
+    1.0
+}

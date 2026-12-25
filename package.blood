@@ -1,3 +1,5 @@
+/// Converts time strings such as `"2 days"` to milliseconds and back.
+/// An unofficial port of https://github.com/vercel/ms (MIT).
 Package {
     name: "ms"
     version: "0.2.0"

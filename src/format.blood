@@ -1,0 +1,128 @@
+/// Milliseconds to text.
+namespace ms
+
+/// `ms.format` was given NaN or an infinity.
+@derive(Copy, Eq, Show)
+pub struct NotFinite {}
+
+/// Short form: `"2d"`, `"-3m"`, `"500ms"`.
+pub fn format(millis: f64) -> str fails { ms.NotFinite } {
+    let r = round_to_unit(millis)
+    if !r.fits { return general(millis, r, SHORT_NAMES[r.unit])? }
+    text_of(r.text | SHORT[r.unit] << (r.len * 8), 0, r.len + SHORT_LEN[r.unit])
+}
+
+/// Long form: `"2 days"`, `"-3 minutes"`, `"500 ms"`.
+pub fn format_long(millis: f64) -> str fails { ms.NotFinite } {
+    let r = round_to_unit(millis)
+    let name = r.unit * 2 + r.plural
+    if !r.fits { return general(millis, r, LONG_NAMES[name])? }
+    let low = r.text | LONG[name] << (r.len * 8)
+    text_of(low, LONG[name] >> (64 - r.len * 8), r.len + LONG_LEN[name])
+}
+
+/// Appends the short form to `out`. The fastest way to write many: no string is built.
+pub fn push_format(mut out: std.bytes.Bytes, millis: f64) fails { ms.NotFinite } {
+    let r = round_to_unit(millis)
+    if !r.fits {
+        out.push_str(general(millis, r, SHORT_NAMES[r.unit])?)
+        return
+    }
+    let end = out.len() + r.len + SHORT_LEN[r.unit]
+    out.push_u64_le(r.text | SHORT[r.unit] << (r.len * 8))
+    out.truncate(end)
+}
+
+/// Appends the long form to `out`.
+pub fn push_format_long(mut out: std.bytes.Bytes, millis: f64) fails { ms.NotFinite } {
+    let r = round_to_unit(millis)
+    let name = r.unit * 2 + r.plural
+    if !r.fits {
+        out.push_str(general(millis, r, LONG_NAMES[name])?)
+        return
+    }
+    let end = out.len() + r.len + LONG_LEN[name]
+    out.push_u64_le(r.text | LONG[name] << (r.len * 8))
+    out.push_u64_le(LONG[name] >> (64 - r.len * 8))
+    out.truncate(end)
+}
+
+/// A duration rounded to its largest unit.
+@derive(Copy)
+priv struct Rounded {
+    /// Index into the unit tables, from milliseconds to years.
+    unit: u64
+    /// 1 when upstream would write the plural.
+    plural: u64
+    count: f64
+    /// The count as text, first character in the lowest byte. Only valid when `fits`.
+    text: u64
+    len: u64
+    fits: bool
+}
+
+/// Below a year a rounded count never has more than three digits, so sign, digits and unit fit in
+/// a register or two. `fits` is false for fractions of a millisecond, 1000 years, NaN and infinity.
+@inline
+priv fn round_to_unit(millis: f64) -> ms.Rounded {
+    let size = std.f64.abs(millis)
+    // Counting the units that fit, instead of branching on them, leaves nothing to mispredict.
+    let unit = at_least(size, SECOND) + at_least(size, MINUTE) + at_least(size, HOUR) + at_least(size, DAY)
+        + at_least(size, WEEK) + at_least(size, MONTH) + at_least(size, YEAR)
+    let scale = SCALES[unit]
+    let count = if unit == 0 { millis } else { js_round(millis / scale) }
+    let magnitude = std.f64.abs(count)
+    let plural = at_least(size, scale * 1.5)
+    if !(magnitude < 1000.0) || std.f64.trunc(magnitude) != magnitude {
+        return Rounded { unit, plural, count, text: 0, len: 0, fits: false }
+    }
+    let digits = DIGITS[std.f64.to_i64(magnitude).to_u64()].to_u64()
+    let sign: u64 = if count < 0.0 { 1 } else { 0 }
+    let text = (digits & 0xff_ffff) << (sign * 8) | sign * '-'
+    Rounded { unit, plural, count, text, len: (digits >> 24) + sign, fits: true }
+}
+
+@inline
+priv fn at_least(x: f64, limit: f64) -> u64 { if x >= limit { 1 } else { 0 } }
+
+/// Everything `Rounded` cannot hold.
+@cold
+priv fn general(millis: f64, r: ms.Rounded, name: str) -> str fails { ms.NotFinite } {
+    if !std.f64.is_finite(millis) { fail ms.NotFinite {} }
+    "${js_number(r.count)}$name"
+}
+
+/// The first `len` bytes of two words, as a string.
+@inline
+priv fn text_of(low: u64, high: u64, len: u64) -> str {
+    let bytes: [u8; 16] = [0; 16]
+    for i in 0..8 {
+        bytes[i] = (low >> (i * 8) & 0xff).to_u8()
+        bytes[i + 8] = (high >> (i * 8) & 0xff).to_u8()
+    }
+    std.bytes.to_str_ascii(bytes[0..len]) ?? ""
+}
+
+/// 0 to 999 as text, first digit in the lowest byte, with the length in the top byte.
+priv const DIGITS: [u32; 1000] = digit_table()
+
+priv fn digit_table() -> [u32; 1000] {
+    let table: [u32; 1000] = [0; 1000]
+    for i in 0..1000u32 {
+        let (a, b, c) = (i / 100 + '0', i / 10 % 10 + '0', i % 10 + '0')
+        table[i.to_u64()] = if i >= 100 {
+            3 << 24 | c << 16 | b << 8 | a
+        } else if i >= 10 {
+            2 << 24 | c << 8 | b
+        } else {
+            1 << 24 | c
+        }
+    }
+    table
+}
+
+/// JavaScript's `Math.round`: a tie goes toward positive infinity, so -1.5 is -1.
+priv fn js_round(x: f64) -> f64 {
+    let low = std.f64.floor(x)
+    if x - low >= 0.5 { low + 1.0 } else { low }
+}
