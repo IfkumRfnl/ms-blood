@@ -48,8 +48,6 @@ Units, in any case, with or without a space: `ms` `s` `m` `h` `d` `w` `mo` `y`, 
 
 ## Where the speed comes from
 
-The first version of this port translated the JavaScript line by line. It formatted 40% *slower* than Node. So the design changed:
-
 - **Parsing reads the bytes once.** No regex, no copies. Digits collect into an integer, and one division places the decimal point, correctly rounded.
 - **Units are found by a perfect hash.** The letters pack into one 64-bit word, and one multiply and one lookup pick out the right one of 34 spellings.
 - **Formatting happens in registers.** Below a year, a rounded count never has more than three digits. Sign, digits and unit fit in two machine words, which are written in one go.
