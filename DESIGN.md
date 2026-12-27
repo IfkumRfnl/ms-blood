@@ -21,7 +21,14 @@ Upstream: [`vercel/ms@4ff48ce`](https://github.com/vercel/ms/commit/4ff48cec099f
 
 ## What was measured
 
-Nanoseconds per call on the benchmark corpus, same machine and method as `bench/results.json`.
+Nanoseconds per call on the benchmark corpus. `bench/results.json` holds the current run and names its machine:
+
+| Version | parse | format | format_long | push_format_long |
+|---|---:|---:|---:|---:|
+| vercel/ms on Node 22 | 202 | 39 | 58 | 100 |
+| Here, on Blood 0.0.25 | 26 | 23 | 24 | 14 |
+
+The steps that led to the design were measured earlier on a faster machine, so compare them only with each other:
 
 | Version | parse | format | format_long |
 |---|---:|---:|---:|
@@ -29,6 +36,18 @@ Nanoseconds per call on the benchmark corpus, same machine and method as `bench/
 | 1. Line-by-line translation | 52 | 56 | 65 |
 | 2. Bytes and integers, general integer printer | 27 | 30 | 33 |
 | 3. Perfect hash and packed words | 22 | 19 | 22 |
+
+Two later changes, old and new built with Blood 0.0.25 and run in turns on the machine of `bench/results.json`:
+
+| Change | Effect |
+|---|---|
+| `text_of` stores its two words whole instead of byte by byte, and `js_number` pushes its zeros in one piece | format 23.7 to 23.0, format_long 25.8 to 24.5, push_format_long 14.5 to 13.9 |
+| `eq_ignore_ascii_case` from `std` for the two units longer than eight letters | parse 2% slower, so the loop stays |
+
+## How it is checked
+
+- Upstream's own tests, ported, and more for behaviour that its regex and JavaScript's numbers imply.
+- `node bench/fuzz.mjs` sends a million random cases through both programs and compares every line: strings close to the pattern and around the length limit, numbers around every unit, tie and plural, and random bits. Five seeds, five million cases, no difference.
 
 ## Differences from the original
 
