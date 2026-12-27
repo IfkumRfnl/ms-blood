@@ -11,10 +11,7 @@ pub fn main() needs { std.sys.Fs, std.sys.Stdio, std.sys.Env } fails { std.sys.I
     let args = std.os.args()
     if args.len() < 3 { fail ms_bench.Usage {} }
     let strings = std.sys.Fs.read_text(args[1])?.trim().split("\n")
-    let numbers: Vec<f64> = []
-    for line in std.sys.Fs.read_text(args[2])?.trim().split("\n") {
-        numbers.push(std.num.parse_f64(line)?)
-    }
+    let numbers = [std.num.parse_f64(line)? for line in std.sys.Fs.read_text(args[2])?.trim().split("\n")]
 
     if args[0] == "verify" {
         let out = std.bytes.Bytes.new()

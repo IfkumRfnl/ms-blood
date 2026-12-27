@@ -57,4 +57,4 @@ Units, in any case, with or without a space: `ms` `s` `m` `h` `d` `w` `mo` `y`, 
 
 ---
 
-An independent port, built and tested on Blood 0.0.23. The original is by [Vercel](https://github.com/vercel/ms). Both are [MIT](LICENSE).
+An independent port, built and tested on Blood 0.0.25. The original is by [Vercel](https://github.com/vercel/ms). Both are [MIT](LICENSE).

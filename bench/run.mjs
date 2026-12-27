@@ -3,9 +3,9 @@ import { execSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { bench, fetchOnce, rng } from "./harness.mjs";
+import { bench, rng } from "./harness.mjs";
+import { fetchUpstream } from "./upstream.mjs";
 
-const UPSTREAM = "4ff48cec099f0514c3e9bbca18706c9c21122bfb";
 const dir = path.dirname(fileURLToPath(import.meta.url));
 const data = path.join(dir, ".data");
 const exe = path.join(data, process.platform === "win32" ? "ms-bench.exe" : "ms-bench");
@@ -14,7 +14,7 @@ const sh = (cmd, args) => execSync([cmd, ...args].map((s) => `"${s}"`).join(" ")
 const has = (cmd) => { try { return sh(cmd, ["--version"]).trim(); } catch { return null; } };
 
 mkdirSync(data, { recursive: true });
-await fetchOnce(`https://raw.githubusercontent.com/vercel/ms/${UPSTREAM}/src/index.ts`, path.join(data, "upstream.ts"));
+await fetchUpstream();
 sh(blood, ["build", "ms_bench.main", "-o", exe]);
 
 // The kind of strings people put in config files, plus a few that must be refused.

@@ -1,0 +1,41 @@
+/// The Blood side of the comparison with the original. `bench/fuzz.mjs` drives it.
+///
+///   ms-fuzz CASES     reads `{"strings": [..], "bits": [..]}`, prints one line per case
+namespace ms_fuzz
+
+@derive(Copy)
+priv struct Usage {}
+
+@derive(std.Json)
+priv struct Cases {
+    strings: Vec<str>
+    /// Numbers as the decimal text of their 64 bits, so NaN and the infinities can take part.
+    bits: Vec<str>
+}
+
+pub fn main() needs { std.sys.Fs, std.sys.Stdio, std.sys.Env } fails { std.sys.IoError, std.Malformed, std.Overflow, std.json.Bad, Usage } {
+    let args = std.os.args()
+    if args.len() != 1 { fail Usage {} }
+    let cases = std.json.decode<ms_fuzz.Cases>(std.sys.Fs.read_text(args[0])?)?
+    let out = std.bytes.Bytes.new()
+    for s in cases.strings {
+        match try { ms.parse(s)? } {
+            .Ok(v) => out.push_hex(std.f64.to_bits(v), 16, .Lower)
+            .Err(.NoMatch) => out.push_str("NoMatch")
+            .Err(.BadLength) => out.push_str("BadLength")
+        }
+        out.push_byte('\n')
+    }
+    for text in cases.bits {
+        let x = std.f64.from_bits(std.num.parse_u64(text)?)
+        out.push_str(ms.format(x) ?? "NotFinite")
+        out.push_byte('|')
+        out.push_str(ms.format_long(x) ?? "NotFinite")
+        out.push_byte('|')
+        ms.push_format(mut out, x) ?? out.push_str("NotFinite")
+        out.push_byte('|')
+        ms.push_format_long(mut out, x) ?? out.push_str("NotFinite")
+        out.push_byte('\n')
+    }
+    std.sys.Stdio.write_out(out)?
+}

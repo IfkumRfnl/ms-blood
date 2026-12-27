@@ -76,7 +76,7 @@ priv fn round_to_unit(millis: f64) -> ms.Rounded {
     if !(magnitude < 1000.0) || std.f64.trunc(magnitude) != magnitude {
         return Rounded { unit, plural, count, text: 0, len: 0, fits: false }
     }
-    let digits = DIGITS[std.f64.to_i64(magnitude).to_u64()].to_u64()
+    let digits = DIGITS[magnitude.to_i64().to_u64()].to_u64()
     let sign: u64 = if count < 0.0 { 1 } else { 0 }
     let text = (digits & 0xff_ffff) << (sign * 8) | sign * '-'
     Rounded { unit, plural, count, text, len: (digits >> 24) + sign, fits: true }
@@ -96,10 +96,8 @@ priv fn general(millis: f64, r: ms.Rounded, name: str) -> str fails { ms.NotFini
 @inline
 priv fn text_of(low: u64, high: u64, len: u64) -> str {
     let bytes: [u8; 16] = [0; 16]
-    for i in 0..8 {
-        bytes[i] = (low >> (i * 8) & 0xff).to_u8()
-        bytes[i + 8] = (high >> (i * 8) & 0xff).to_u8()
-    }
+    std.bytes.store_u64_le_slice(mut bytes, 0, low)
+    std.bytes.store_u64_le_slice(mut bytes, 8, high)
     std.bytes.to_str_ascii(bytes[0..len]) ?? ""
 }
 

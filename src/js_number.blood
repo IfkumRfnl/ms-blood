@@ -38,14 +38,14 @@ priv fn js_number(x: f64) -> str {
     let out = if x < 0.0 { "-" } else { "" }
     if k <= point && point <= 21 {
         out.push(d)
-        push_zeros(mut out, point - k)
+        out.push(std.text.repeat("0", (point - k).to_u64()))
     } else if 0 < point && point <= 21 {
         out.push(d[0..point.to_u64()])
         out.push(".")
         out.push(d[point.to_u64()..len])
     } else if -6 < point && point <= 0 {
         out.push("0.")
-        push_zeros(mut out, -point)
+        out.push(std.text.repeat("0", (-point).to_u64()))
         out.push(d)
     } else {
         out.push(d[0..1])
@@ -58,8 +58,4 @@ priv fn js_number(x: f64) -> str {
         std.text.push_i64(mut out, exponent)
     }
     out
-}
-
-priv fn push_zeros(mut s: str, count: i64) {
-    for _ in 0..count { s.push("0") }
 }
