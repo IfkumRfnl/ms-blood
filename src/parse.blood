@@ -44,9 +44,9 @@ pub fn parse(s: str) -> f64 fails { ms.ParseError } {
     // Up to 15 digits, the integer and the power of ten are both exact doubles, so one division
     // rounds correctly. Anything longer takes the general parser.
     let size = if count <= 15 {
-        if places == 0 { digits.to_f64() } else { digits.to_f64() / POW10[places] }
+        digits.to_f64() / POW10[places]
     } else {
-        std.num.parse_f64(s[start..i]) catch { std.Malformed { .. } => fail .NoMatch }
+        std.num.parse_f64(s[start..i]) ?? fail .NoMatch
     }
 
     while i < n && b[i] == ' ' { i += 1 }
