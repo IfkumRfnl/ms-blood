@@ -7,7 +7,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/bench-dark.svg">
-  <img src="assets/bench-light.svg" alt="Benchmark: parse 7.9x, format 1.7x, format_long 2.4x and push_format_long 7.3x the speed of vercel/ms on Node" width="100%">
+  <img src="assets/bench-light.svg" alt="Benchmark: parse 10.1x, format 1.7x, format_long 2.9x and push_format_long 7.0x the speed of vercel/ms on Node" width="100%">
 </picture>
 
 Every run first checks that both versions give byte-identical results on the 200,000 benchmark inputs. If one differs, nothing is timed. [Method and raw numbers](bench/results.json), or run it yourself: `node bench/run.mjs`.
@@ -57,4 +57,4 @@ Units, in any case, with or without a space: `ms` `s` `m` `h` `d` `w` `mo` `y`, 
 
 ---
 
-An independent port, built and tested on Blood 0.0.25. The original is by [Vercel](https://github.com/vercel/ms). Both are [MIT](LICENSE).
+An independent port, built and tested on Blood 0.0.26. The original is by [Vercel](https://github.com/vercel/ms). Both are [MIT](LICENSE).

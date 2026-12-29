@@ -25,8 +25,8 @@ Nanoseconds per call on the benchmark corpus. `bench/results.json` holds the cur
 
 | Version | parse | format | format_long | push_format_long |
 |---|---:|---:|---:|---:|
-| vercel/ms on Node 22 | 202 | 39 | 58 | 100 |
-| Here, on Blood 0.0.25 | 26 | 23 | 24 | 14 |
+| vercel/ms on Node 22 | 355 | 57 | 104 | 170 |
+| Here, on Blood 0.0.26 | 35 | 34 | 36 | 24 |
 
 The steps that led to the design were measured earlier on a faster machine, so compare them only with each other:
 
@@ -43,6 +43,14 @@ Two later changes, old and new built with Blood 0.0.25 and run in turns on the m
 |---|---|
 | `text_of` stores its two words whole instead of byte by byte, and `js_number` pushes its zeros in one piece | format 23.7 to 23.0, format_long 25.8 to 24.5, push_format_long 14.5 to 13.9 |
 | `eq_ignore_ascii_case` from `std` for the two units longer than eight letters | parse 2% slower, so the loop stays |
+
+Those two ran on a Xeon at 2.30 GHz. The move to Blood 0.0.26 was timed in turns on the machine that `bench/results.json` names now, at 2.80 GHz, where every contender takes longer per call:
+
+| Version | parse | format | format_long | push_format_long |
+|---|---:|---:|---:|---:|
+| Built with Blood 0.0.25 | 35.3 | 34.2 | 35.3 | 24.1 |
+| The same code, built with 0.0.26 | 36.2 | 33.7 | 36.1 | 24.2 |
+| `parse` divides by the power of ten even when it is 1, instead of asking first | 35.3 | 33.7 | 36.1 | 24.3 |
 
 ## How it is checked
 
